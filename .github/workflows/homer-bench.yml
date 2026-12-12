@@ -1,0 +1,27 @@
+# Homer benchmark: the upstream "Build Pull Request" job, run on push.
+# github-bench runs on GitHub's hosted runner; homer-bench on the Homer pool.
+name: Homer Bench
+on:
+  push:
+    branches: ["homer-bench", "github-bench"]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build Pull Request
+    runs-on: ${{ github.ref_name == 'github-bench' && 'ubuntu-latest' || 'ubuntu-homer' }}
+    steps:
+      - name: Check Out Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        id: build
+        uses: ./.github/actions/build
+        with:
+          # GitHub keeps its Gradle cache in the Actions cache; Homer keeps it on disk.
+          gradle-cache-read-only: ${{ github.ref_name != 'github-bench' }}
+      - name: Upload Build Reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-reports
+          path: '**/build/reports/'
